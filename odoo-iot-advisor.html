@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Odoo IoT & Hardware Advisor</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23714B67'/><text x='16' y='22' text-anchor='middle' font-family='sans-serif' font-weight='800' font-size='14' fill='white'>IoT</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --odoo:#714B67;
+    --odoo-dark:#5a3c53;
+    --odoo-light:#f3eef1;
+    --odoo-tint:#ede5ea;
+    --ink:#1f1a1d;
+    --muted:#6f6670;
+    --line:#e7e1e5;
+    --bg:#faf8f9;
+    --card:#ffffff;
+    --green:#2f7d52;--green-bg:#e7f4ec;
+    --amber:#9a6a12;--amber-bg:#fbf2dd;
+    --purple:#714B67;--purple-bg:#f3eef1;
+    --red:#a3322b;--red-bg:#fbeae8;
+    --shadow:0 1px 2px rgba(31,26,29,.05),0 8px 24px rgba(113,75,103,.06);
+    --radius:16px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+    background:var(--bg);color:var(--ink);line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1120px;margin:0 auto;padding:0 20px 80px}
+
+  /* Header */
+  header{
+    background:linear-gradient(135deg,var(--odoo) 0%,var(--odoo-dark) 100%);
+    color:#fff;border-radius:0 0 28px 28px;padding:30px 0 34px;margin-bottom:28px;
+  }
+  .head-row{max-width:1120px;margin:0 auto;padding:0 20px;display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+  .brand h1{font-size:26px;font-weight:800;margin:0;letter-spacing:-.02em}
+  .brand p{margin:6px 0 0;opacity:.85;font-size:14.5px;max-width:560px}
+  .disclaimer{margin-top:14px;padding:10px 14px;background:rgba(255,255,255,.13);
+    border:1.5px solid rgba(255,255,255,.3);border-radius:10px;font-size:11.5px;font-weight:800;
+    text-transform:uppercase;letter-spacing:.03em;line-height:1.55;color:#fff;max-width:620px}
+  .badge-iot{display:inline-flex;align-items:center;gap:7px;background:rgba(255,255,255,.16);
+    padding:5px 12px;border-radius:999px;font-size:12.5px;font-weight:600;margin-bottom:12px}
+  .lang{display:flex;background:rgba(255,255,255,.15);border-radius:999px;padding:3px;flex-shrink:0}
+  .lang button{border:0;background:transparent;color:#fff;font-weight:700;font-size:13px;
+    padding:7px 14px;border-radius:999px;cursor:pointer;font-family:inherit;opacity:.7;transition:.15s}
+  .lang button.on{background:#fff;color:var(--odoo);opacity:1}
+
+  /* Steps */
+  .step{margin-bottom:26px}
+  .step-head{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+  .step-num{width:30px;height:30px;border-radius:9px;background:var(--odoo);color:#fff;
+    display:grid;place-items:center;font-weight:800;font-size:15px;flex-shrink:0}
+  .step-head h2{margin:0;font-size:18px;font-weight:700;letter-spacing:-.01em}
+  .step-head .hint{margin:2px 0 0;font-size:13px;color:var(--muted)}
+
+  /* Context bar */
+  .ctx{display:flex;flex-wrap:wrap;gap:14px;background:var(--card);border:1px solid var(--line);
+    border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow)}
+  .field{display:flex;flex-direction:column;gap:5px;min-width:170px;flex:1}
+  .field label{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+  select,input[type=number]{font-family:inherit;font-size:14.5px;padding:9px 11px;border:1px solid var(--line);
+    border-radius:10px;background:#fff;color:var(--ink);width:100%}
+  select:focus,input:focus{outline:none;border-color:var(--odoo);box-shadow:0 0 0 3px var(--odoo-tint)}
+
+  /* HW grid */
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:12px}
+  .hw{position:relative;background:var(--card);border:1.5px solid var(--line);border-radius:14px;
+    padding:14px 14px 13px;cursor:pointer;transition:.15s;text-align:left;user-select:none}
+  .hw:hover{border-color:var(--odoo);transform:translateY(-1px)}
+  .hw.on{border-color:var(--odoo);background:var(--odoo-light);box-shadow:0 0 0 3px var(--odoo-tint)}
+  .hw .ico{font-size:24px;line-height:1}
+  .hw .nm{font-weight:600;font-size:13.5px;margin-top:9px;display:block}
+  .hw .ck{position:absolute;top:10px;right:10px;width:20px;height:20px;border-radius:6px;border:1.5px solid var(--line);
+    display:grid;place-items:center;color:#fff;font-size:13px;transition:.15s}
+  .hw.on .ck{background:var(--odoo);border-color:var(--odoo)}
+  .hw.on .ck::after{content:'✓'}
+
+  /* Detail questions */
+  #detail{display:flex;flex-direction:column;gap:14px}
+  .qcard{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:16px 18px;box-shadow:var(--shadow);animation:pop .2s ease}
+  @keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .qcard h3{margin:0 0 12px;font-size:15.5px;font-weight:700;display:flex;align-items:center;gap:9px}
+  .qcard h3 .ico{font-size:19px}
+  .qrow{margin-bottom:12px}
+  .qrow:last-child{margin-bottom:0}
+  .qrow>label{display:block;font-size:13px;font-weight:600;color:var(--muted);margin-bottom:7px}
+  .opts{display:flex;flex-wrap:wrap;gap:8px}
+  .opt{border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:8px 13px;font-size:13.5px;
+    cursor:pointer;font-family:inherit;transition:.12s;font-weight:500}
+  .opt:hover{border-color:var(--odoo)}
+  .opt.on{background:var(--odoo);border-color:var(--odoo);color:#fff;font-weight:600}
+  .num-inline{display:flex;align-items:center;gap:9px}
+  .num-inline input{max-width:90px}
+
+  /* Help tooltip */
+  .qrow>label{display:flex;align-items:center}
+  .help{position:relative;display:inline-flex;margin-left:7px}
+  .help .q{width:18px;height:18px;border-radius:50%;background:var(--odoo-tint);color:var(--odoo);
+    font-size:11px;font-weight:800;display:grid;place-items:center;cursor:help;transition:.12s;user-select:none}
+  .help:hover .q,.help.open .q{background:var(--odoo);color:#fff}
+  .help .pop{position:absolute;top:26px;left:-6px;z-index:30;width:min(320px,80vw);
+    background:#fff;border:1px solid var(--line);border-radius:13px;
+    box-shadow:0 10px 34px rgba(31,26,29,.17);padding:14px 16px;display:none;
+    text-transform:none;letter-spacing:normal;font-weight:400}
+  .help:hover .pop,.help.open .pop{display:block;animation:pop .14s ease}
+  .help .pop::before{content:'';position:absolute;top:-7px;left:13px;width:12px;height:12px;
+    background:#fff;border-left:1px solid var(--line);border-top:1px solid var(--line);transform:rotate(45deg)}
+  .help .pop .intro{font-size:12.5px;color:var(--muted);margin-bottom:10px;line-height:1.5}
+  .help .pop dl{margin:0}
+  .help .pop dt{font-weight:700;font-size:12.5px;color:var(--odoo-dark);margin-top:9px}
+  .help .pop dt:first-of-type{margin-top:0}
+  .help .pop dd{margin:2px 0 0;font-size:12.5px;color:#3a333a;line-height:1.46}
+
+  .adv-section{margin-top:14px}
+  .adv-check{display:inline-flex;align-items:center;gap:10px;font-size:13.5px;color:var(--muted);
+    cursor:pointer;font-weight:600;background:var(--card);border:1px dashed var(--line);
+    border-radius:12px;padding:11px 16px;transition:.14s}
+  .adv-check:hover{border-color:var(--odoo);color:var(--odoo)}
+  .adv-check input{width:16px;height:16px;accent-color:var(--odoo);cursor:pointer;margin:0}
+  #advGrid{margin-top:12px}
+
+  /* Result */
+  #result{margin-top:8px}
+  .verdict{background:var(--card);border:1px solid var(--line);border-radius:20px;overflow:hidden;box-shadow:var(--shadow)}
+  .verdict-top{padding:22px 24px;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+  .vbig{font-size:30px;flex-shrink:0;width:58px;height:58px;border-radius:14px;display:grid;place-items:center}
+  .verdict-top h2{margin:0;font-size:21px;font-weight:800;letter-spacing:-.02em}
+  .verdict-top p{margin:4px 0 0;font-size:14px;color:var(--muted)}
+  .vtags{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}
+  .vtag{font-size:12.5px;font-weight:700;padding:7px 13px;border-radius:999px;white-space:nowrap}
+  .summary-bar{display:flex;gap:0;border-top:1px solid var(--line);flex-wrap:wrap}
+  .sb{flex:1;min-width:140px;padding:15px 20px;border-right:1px solid var(--line)}
+  .sb:last-child{border-right:0}
+  .sb .k{font-size:11.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+  .sb .v{font-size:17px;font-weight:800;margin-top:3px}
+
+  .dev-list{display:flex;flex-direction:column;gap:11px;margin-top:18px}
+  .dev{background:var(--card);border:1px solid var(--line);border-left-width:4px;border-radius:13px;padding:15px 17px}
+  .dev-h{display:flex;align-items:center;gap:11px;flex-wrap:wrap}
+  .dev-h .ico{font-size:20px}
+  .dev-h .t{font-weight:700;font-size:15px}
+  .pill{font-size:11.5px;font-weight:700;padding:4px 10px;border-radius:999px;margin-left:auto}
+  .dev ul{margin:11px 0 0;padding-left:18px}
+  .dev li{font-size:13.5px;margin-bottom:4px;color:#3a333a}
+  .dev .reco{margin-top:10px;font-size:13px;background:var(--odoo-light);color:var(--odoo-dark);
+    padding:8px 12px;border-radius:9px;display:inline-block;font-weight:600}
+  .dev .warn{margin-top:9px;font-size:13px;background:var(--red-bg);color:var(--red);
+    padding:8px 12px;border-radius:9px;font-weight:500}
+
+  .s-green{border-left-color:var(--green)} .p-green{background:var(--green-bg);color:var(--green)}
+  .s-amber{border-left-color:var(--amber)} .p-amber{background:var(--amber-bg);color:var(--amber)}
+  .s-purple{border-left-color:var(--purple)} .p-purple{background:var(--purple-bg);color:var(--purple)}
+  .s-red{border-left-color:var(--red)} .p-red{background:var(--red-bg);color:var(--red)}
+
+  .reminders{margin-top:20px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:18px 22px;box-shadow:var(--shadow)}
+  .reminders h3{margin:0 0 12px;font-size:15px;font-weight:700;display:flex;align-items:center;gap:8px}
+  .reminders ul{margin:0;padding-left:20px}
+  .reminders li{font-size:13.5px;margin-bottom:8px;color:#3a333a}
+  .reminders li b{color:var(--odoo-dark)}
+
+  .actions{margin-top:18px;display:flex;gap:10px;flex-wrap:wrap}
+  .btn{font-family:inherit;font-size:14px;font-weight:700;padding:11px 20px;border-radius:11px;cursor:pointer;border:1.5px solid transparent;transition:.15s}
+  .btn-primary{background:var(--odoo);color:#fff}
+  .btn-primary:hover{background:var(--odoo-dark)}
+  .btn-ghost{background:#fff;border-color:var(--line);color:var(--ink)}
+  .btn-ghost:hover{border-color:var(--odoo);color:var(--odoo)}
+
+  .empty{background:var(--card);border:1px dashed var(--line);border-radius:var(--radius);
+    padding:40px 24px;text-align:center;color:var(--muted)}
+  .empty .e-ico{font-size:34px;opacity:.5}
+  .empty p{margin:10px 0 0;font-size:14.5px}
+
+  footer{text-align:center;color:var(--muted);font-size:12px;margin-top:34px}
+  .hide{display:none!important}
+
+  @media(max-width:560px){
+    .head-row{flex-direction:column}
+    .vtags{margin-left:0;width:100%}
+    .brand h1{font-size:22px}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="head-row">
+    <div class="brand">
+      <span class="badge-iot">🔌 <span data-i18n="kicker">Aide à la décision pré-vente</span></span>
+      <h1 data-i18n="title">Conseiller IoT &amp; Matériel</h1>
+      <p data-i18n="subtitle">Indique le matériel de ton client et obtiens instantanément la recommandation : IoT nécessaire ou non, version physique ou virtuelle, et compatibilité par appareil.</p>
+      <div class="disclaimer" data-i18n="disclaimer">⚠️ CET OUTIL EST UNE AIDE À LA DÉCISION ET NE FAIT EN RIEN OFFICE DE RÉPONSE OFFICIELLE. EN CAS DE DOUTE, CRÉEZ UN TICKET PRE-SALES « POS DEVICE COMPATIBILITY ».</div>
+    </div>
+    <div class="lang">
+      <button id="fr" class="on" onclick="setLang('fr')">FR</button>
+      <button id="en" onclick="setLang('en')">EN</button>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <!-- STEP 1 : context -->
+  <section class="step">
+    <div class="step-head">
+      <div class="step-num">1</div>
+      <div><h2 data-i18n="s1">Contexte du client</h2></div>
+    </div>
+    <div class="ctx">
+      <div class="field">
+        <label data-i18n="version">Version Odoo</label>
+        <select id="version" onchange="render()">
+          <option value="19">19.0</option>
+          <option value="19.1">19.1</option>
+          <option value="18">18.0</option>
+        </select>
+      </div>
+      <div class="field">
+        <label data-i18n="country">Pays</label>
+        <select id="country" onchange="render()">
+          <option value="other" data-i18n="c_other">Autre / international</option>
+          <option value="be" data-i18n="c_be">Belgique</option>
+          <option value="se" data-i18n="c_se">Suède</option>
+          <option value="nl" data-i18n="c_nl">Pays-Bas</option>
+          <option value="lu" data-i18n="c_lu">Luxembourg</option>
+        </select>
+      </div>
+      <div class="field">
+        <label data-i18n="hosting">Hébergement</label>
+        <select id="hosting" onchange="render()">
+          <option value="online" data-i18n="h_online">Odoo Online (SaaS)</option>
+          <option value="sh">Odoo.sh</option>
+          <option value="onprem" data-i18n="h_onprem">On-premise</option>
+        </select>
+      </div>
+    </div>
+  </section>
+
+  <!-- STEP 2 : hardware select -->
+  <section class="step">
+    <div class="step-head">
+      <div class="step-num">2</div>
+      <div>
+        <h2 data-i18n="s2">Quel matériel le client souhaite-t-il ?</h2>
+        <p class="hint" data-i18n="s2h">Sélectionne tout ce qui s'applique.</p>
+      </div>
+    </div>
+    <div class="grid" id="hwGrid"></div>
+    <div class="adv-section">
+      <label class="adv-check"><input type="checkbox" id="advChk" onchange="toggleAdv()"><span data-i18n="advLabel">Afficher le matériel Manufacturing / Qualité (usage rare)</span></label>
+    </div>
+    <div class="grid hide" id="advGrid"></div>
+  </section>
+
+  <!-- STEP 3 : details -->
+  <section class="step hide" id="detailStep">
+    <div class="step-head">
+      <div class="step-num">3</div>
+      <div>
+        <h2 data-i18n="s3">Quelques précisions</h2>
+        <p class="hint" data-i18n="s3h">Ces réponses déterminent le besoin exact en IoT.</p>
+      </div>
+    </div>
+    <div id="detail"></div>
+  </section>
+
+  <!-- RESULT -->
+  <section class="step">
+    <div class="step-head">
+      <div class="step-num">✓</div>
+      <div><h2 data-i18n="s4">Recommandation</h2></div>
+    </div>
+    <div id="result"></div>
+  </section>
+
+  <footer>
+    <span data-i18n="foot">Outil d'aide à la vente — basé sur la documentation Odoo v19. À vérifier en cas de configuration atypique.</span>
+  </footer>
+</div>
+
+<script>
+/* ============== i18n ============== */
+const I18N={
+  fr:{
+    kicker:"Aide à la décision pré-vente",
+    title:"Conseiller IoT & Matériel",
+    subtitle:"Indique le matériel de ton client et obtiens instantanément la recommandation : IoT nécessaire ou non, version physique ou virtuelle, et compatibilité par appareil.",
+    disclaimer:"⚠️ CET OUTIL EST UNE AIDE À LA DÉCISION ET NE FAIT EN RIEN OFFICE DE RÉPONSE OFFICIELLE. EN CAS DE DOUTE, CRÉEZ UN TICKET PRE-SALES « POS DEVICE COMPATIBILITY ».",
+    s1:"Contexte du client", version:"Version Odoo", country:"Pays", hosting:"Hébergement",
+    c_other:"Autre / international", c_be:"Belgique", c_se:"Suède", c_nl:"Pays-Bas", c_lu:"Luxembourg",
+    h_online:"Odoo Online (SaaS)", h_onprem:"On-premise",
+    s2:"Quel matériel le client souhaite-t-il ?", s2h:"Sélectionne tout ce qui s'applique.",
+    s3:"Quelques précisions", s3h:"Ces réponses déterminent le besoin exact en IoT.",
+    s4:"Recommandation",
+    foot:"Outil d'aide à la vente — basé sur la documentation Odoo v19. À vérifier en cas de configuration atypique.",
+    advLabel:"Afficher le matériel Manufacturing / Qualité (usage rare)",
+    empty:"Sélectionne au moins un matériel ci-dessus pour générer la recommandation.",
+    verdictNo:"Aucun IoT nécessaire", verdictNoSub:"Tout le matériel sélectionné se connecte directement à Odoo.",
+    verdictReco:"IoT recommandé", verdictRecoSub:"L'IoT n'est pas obligatoire mais facilite nettement l'installation.",
+    verdictReq:"IoT nécessaire", verdictReqSub:"Au moins un appareil exige un système IoT pour communiquer avec Odoo.",
+    tagVirtual:"Virtuel (Windows) suffit · gratuit", tagPhysical:"Box physique requise · 25 €/mois",
+    tagMixed:"Physique recommandé · 25 €/mois",
+    kBoxes:"IoT estimé", kType:"Type conseillé", kSub:"Abonnement",
+    boxesUnit:"box", typeNone:"—", typeVirtual:"Virtuel", typePhysical:"Physique", typeMixed:"Physique",
+    subNeeded:"Ligne requise", subFree:"—",
+    remindTitle:"Points à vérifier avant le go-live",
+    rSub:"<b>Ligne d'abonnement IoT</b> à ajouter sur l'abonnement Odoo Enterprise — requise pour le certificat SSL, <b>y compris pour l'IoT virtuel</b> (gratuit).",
+    rNet:"<b>Même réseau</b> : Odoo, l'IoT (physique ou virtuel) et tous les appareils doivent être sur le même réseau local.",
+    rEth:"Pour la stabilité, privilégier les <b>câbles Ethernet</b> vers le modem du client (vérifier la distance modem ↔ point de vente).",
+    rReco:"Toujours pousser le <b>matériel recommandé Odoo</b> (testé R&D, supporté lors des mises à jour, pas de coût de driver).",
+    pillNone:"Pas d'IoT", pillReco:"IoT recommandé", pillReq:"IoT requis", pillPhys:"IoT physique", pillWarn:"Attention",
+    reco:"Recommandé",
+    copy:"📋 Copier le résumé", copied:"✓ Copié !", reset:"Réinitialiser",
+    summaryHead:"RÉSUMÉ IoT & MATÉRIEL ODOO",
+    lblContext:"Contexte", lblVersion:"Version", lblCountry:"Pays", lblHosting:"Hébergement",
+    lblVerdict:"VERDICT", lblBoxes:"IoT estimé", lblType:"Type", lblDevices:"DÉTAIL PAR APPAREIL",
+    perTerminal:"1 IoT par terminal"
+  },
+  en:{
+    kicker:"Pre-sales decision helper",
+    title:"IoT & Hardware Advisor",
+    subtitle:"Enter your client's hardware and instantly get the recommendation: IoT needed or not, physical vs virtual version, and per-device compatibility.",
+    disclaimer:"⚠️ THIS TOOL IS A DECISION AID AND DOES NOT CONSTITUTE AN OFFICIAL ANSWER. IF ANY DOUBT REMAINS, CREATE A PRE-SALES TICKET FOR « POS DEVICE COMPATIBILITY ».",
+    s1:"Client context", version:"Odoo version", country:"Country", hosting:"Hosting",
+    c_other:"Other / international", c_be:"Belgium", c_se:"Sweden", c_nl:"Netherlands", c_lu:"Luxembourg",
+    h_online:"Odoo Online (SaaS)", h_onprem:"On-premise",
+    s2:"What hardware does the client want?", s2h:"Select everything that applies.",
+    s3:"A few details", s3h:"These answers determine the exact IoT need.",
+    s4:"Recommendation",
+    foot:"Sales enablement tool — based on Odoo v19 documentation. Double-check for atypical setups.",
+    advLabel:"Show Manufacturing / Quality hardware (rare use)",
+    empty:"Select at least one hardware item above to generate the recommendation.",
+    verdictNo:"No IoT needed", verdictNoSub:"All selected hardware connects directly to Odoo.",
+    verdictReco:"IoT recommended", verdictRecoSub:"IoT isn't mandatory but makes setup much easier.",
+    verdictReq:"IoT needed", verdictReqSub:"At least one device requires an IoT system to talk to Odoo.",
+    tagVirtual:"Virtual (Windows) is enough · free", tagPhysical:"Physical box required · €25/mo",
+    tagMixed:"Physical recommended · €25/mo",
+    kBoxes:"Estimated IoT", kType:"Advised type", kSub:"Subscription",
+    boxesUnit:"box", typeNone:"—", typeVirtual:"Virtual", typePhysical:"Physical", typeMixed:"Physical",
+    subNeeded:"Line required", subFree:"—",
+    remindTitle:"Check before go-live",
+    rSub:"<b>IoT subscription line</b> to add on the Odoo Enterprise subscription — required for the SSL certificate, <b>including for the virtual IoT</b> (free).",
+    rNet:"<b>Same network</b>: Odoo, the IoT (physical or virtual) and all devices must be on the same local network.",
+    rEth:"For stability, prefer <b>Ethernet cables</b> to the client's modem (check modem ↔ POS distance).",
+    rReco:"Always push <b>Odoo recommended hardware</b> (R&D tested, supported on upgrades, no driver cost).",
+    pillNone:"No IoT", pillReco:"IoT recommended", pillReq:"IoT required", pillPhys:"Physical IoT", pillWarn:"Caution",
+    reco:"Recommended",
+    copy:"📋 Copy summary", copied:"✓ Copied!", reset:"Reset",
+    summaryHead:"ODOO IoT & HARDWARE SUMMARY",
+    lblContext:"Context", lblVersion:"Version", lblCountry:"Country", lblHosting:"Hosting",
+    lblVerdict:"VERDICT", lblBoxes:"Estimated IoT", lblType:"Type", lblDevices:"PER-DEVICE DETAIL",
+    perTerminal:"1 IoT per terminal"
+  }
+};
+
+/* ============== Hardware catalogue ============== */
+/* Each item: id, icon, name, optional questions (q). Each question: id, label, opts[{v,label}] */
+const HW=[
+  {id:'receipt',icon:'🧾',name:{fr:'Imprimante ticket de caisse',en:'Receipt printer'},
+   q:[{id:'conn',label:{fr:'Connectivité / protocole',en:'Connectivity / protocol'},opts:[
+      {v:'epos_net',label:{fr:'ePOS — Ethernet / Wi-Fi',en:'ePOS — Ethernet / Wi-Fi'}},
+      {v:'epos_usb',label:{fr:'ePOS — USB',en:'ePOS — USB'}},
+      {v:'escpos',label:{fr:'ESC/POS thermique (réseau ou USB)',en:'ESC/POS thermal (network or USB)'}},
+      {v:'serial',label:{fr:'Série',en:'Serial'}}
+   ]}]},
+  {id:'label',icon:'🏷️',name:{fr:"Imprimante d'étiquettes (ZPL)",en:'Label printer (ZPL)'},
+   q:[{id:'os',label:{fr:"Système d'exploitation du poste",en:'Workstation OS'},opts:[
+      {v:'win',label:{fr:'Windows',en:'Windows'}},
+      {v:'maclinux',label:{fr:'Mac / Linux',en:'Mac / Linux'}}
+   ]}]},
+  {id:'scanner',icon:'🔫',name:{fr:'Lecteur code-barres',en:'Barcode scanner'},
+   q:[{id:'conn',label:{fr:'Connexion',en:'Connection'},opts:[
+      {v:'bt',label:{fr:'Bluetooth',en:'Bluetooth'}},
+      {v:'usb',label:{fr:'USB (sur PC)',en:'USB (on PC)'}},
+      {v:'tablet',label:{fr:'Sur tablette (pas d\'USB direct)',en:'On a tablet (no direct USB)'}}
+   ]}]},
+  {id:'scale',icon:'⚖️',name:{fr:'Balance connectée',en:'Weighing scale'}},
+  {id:'terminal',icon:'💳',name:{fr:'Terminal de paiement',en:'Payment terminal'},
+   q:[
+     {id:'provider',label:{fr:'Fournisseur / intégration',en:'Provider / integration'},opts:[
+        {v:'adyen',label:{fr:'Adyen',en:'Adyen'}},
+        {v:'stripe',label:{fr:'Stripe',en:'Stripe'}},
+        {v:'viva',label:{fr:'Viva.com',en:'Viva.com'}},
+        {v:'mollie',label:{fr:'Mollie',en:'Mollie'}},
+        {v:'razorpay',label:{fr:'Razorpay',en:'Razorpay'}},
+        {v:'mercado',label:{fr:'Mercado Pago',en:'Mercado Pago'}},
+        {v:'ingenico',label:{fr:'Ingenico',en:'Ingenico'}},
+        {v:'worldline',label:{fr:'Worldline',en:'Worldline'}},
+        {v:'six',label:{fr:'SIX',en:'SIX'}},
+        {v:'other',label:{fr:'Autre / non listé',en:'Other / not listed'}}
+     ]},
+     {id:'count',label:{fr:'Nombre de terminaux',en:'Number of terminals'},num:true,def:1}
+   ]},
+  {id:'drawer',icon:'💶',name:{fr:'Tiroir-caisse',en:'Cash drawer'}},
+  {id:'display',icon:'🖥️',name:{fr:'Écran client / cuisine',en:'Customer / kitchen display'}},
+  {id:'kiosk',icon:'🛎️',name:{fr:'Borne self-service',en:'Self-order kiosk'}},
+  {id:'esl',icon:'🔖',name:{fr:'Étiquettes électroniques',en:'Electronic shelf labels'}},
+  {id:'cashmachine',icon:'🏧',name:{fr:'Monnayeur automatique',en:'Cash machine'}},
+  {id:'blackbox',icon:'⚫',name:{fr:'Boîte noire fiscale',en:'Fiscal Blackbox'}},
+  {id:'autoprint',icon:'🖨️',name:{fr:'Impression auto de rapports',en:'Automatic report printing'}},
+  {id:'camera',adv:true,icon:'📷',name:{fr:'Caméra de contrôle qualité',en:'Quality control camera'}},
+  {id:'footswitch',adv:true,icon:'🦶',name:{fr:'Pédale (footswitch)',en:'Foot switch'}},
+  {id:'measure',adv:true,icon:'📏',name:{fr:'Outil de mesure',en:'Measurement tool'}}
+];
+
+/* ============== Plain-language help (per hwid.qid) ============== */
+const HELP={
+  'receipt.conn':{
+    intro:{fr:"La « connectivité » = comment l'imprimante est branchée et quel langage elle parle. C'est ça qui décide s'il faut un IoT ou non.",
+           en:"« Connectivity » = how the printer is plugged in and what language it speaks. That's what decides whether an IoT is needed."},
+    items:[
+      {k:{fr:"ePOS — Ethernet / Wi-Fi",en:"ePOS — Ethernet / Wi-Fi"},
+       v:{fr:"Imprimante moderne qui se branche directement sur le réseau (câble ou Wi-Fi) et discute toute seule avec Odoo. Cas le plus simple : aucun IoT. (typiquement les Epson récentes)",
+          en:"Modern printer that plugs straight into the network (cable or Wi-Fi) and talks to Odoo on its own. Simplest case: no IoT. (typically recent Epson models)"}},
+      {k:{fr:"ePOS — USB",en:"ePOS — USB"},
+       v:{fr:"La même imprimante moderne, mais reliée par câble USB à l'ordinateur. L'USB ne passe pas par le réseau → il faut un IoT pour faire le pont.",
+          en:"Same modern printer, but connected by USB to the computer. USB doesn't go through the network → an IoT is needed to bridge it."}},
+      {k:{fr:"ESC/POS thermique",en:"ESC/POS thermal"},
+       v:{fr:"Imprimante de tickets plus classique (ESC/POS = son langage d'impression). Qu'elle soit en réseau ou en USB, Odoo a besoin d'un IoT pour lui parler.",
+          en:"More classic receipt printer (ESC/POS = its printing language). Whether on network or USB, Odoo needs an IoT to talk to it."}},
+      {k:{fr:"Série",en:"Serial"},
+       v:{fr:"Vieille prise « série » (gros connecteur à visser). À éviter absolument : peu fiable. Conseille plutôt une imprimante réseau récente.",
+          en:"Old « serial » plug (big screw-in connector). Avoid entirely: unreliable. Recommend a recent network printer instead."}}
+    ]},
+  'label.os':{
+    intro:{fr:"ZPL = le langage des imprimantes d'étiquettes (codes-barres, prix, nom du produit). L'IoT est conseillé pour l'impression automatique et un réglage facile.",
+           en:"ZPL = the language of label printers (barcodes, prices, product names). IoT is advised for automatic printing and easy setup."},
+    items:[
+      {k:{fr:"Windows",en:"Windows"},
+       v:{fr:"Sur un PC Windows, ça peut marcher sans IoT, mais on le recommande quand même pour l'impression automatique et la simplicité.",
+          en:"On a Windows PC it can work without IoT, but we still recommend it for auto-printing and simplicity."}},
+      {k:{fr:"Mac / Linux",en:"Mac / Linux"},
+       v:{fr:"Sur Mac ou Linux, pas de pilote direct → un IoT devient nécessaire.",
+          en:"On Mac or Linux there's no direct driver → an IoT becomes necessary."}}
+    ]},
+  'scanner.conn':{
+    intro:{fr:"Comment le lecteur de codes-barres se connecte à l'appareil de caisse.",
+           en:"How the barcode scanner connects to the till device."},
+    items:[
+      {k:{fr:"Bluetooth",en:"Bluetooth"},
+       v:{fr:"Sans fil, comme un casque Bluetooth. Marche directement, même sur tablette. Le plus souple — c'est ce qu'on recommande.",
+          en:"Wireless, like Bluetooth headphones. Works directly, even on a tablet. Most flexible — our recommendation."}},
+      {k:{fr:"USB (sur PC)",en:"USB (on PC)"},
+       v:{fr:"Branché par câble USB sur l'ordinateur. Marche directement, sans IoT.",
+          en:"Plugged in by USB cable to the computer. Works directly, no IoT."}},
+      {k:{fr:"Sur tablette",en:"On a tablet"},
+       v:{fr:"Sur une tablette sans port USB utilisable, il faut soit un scanner Bluetooth, soit un IoT.",
+          en:"On a tablet with no usable USB port, you need either a Bluetooth scanner or an IoT."}}
+    ]},
+  'terminal.provider':{
+    intro:{fr:"Le fournisseur décide s'il faut un IoT. En cas de doute, vérifie aussi le pays, le modèle et la version Odoo dans la doc terminaux.",
+           en:"The provider decides whether an IoT is needed. If unsure, also check the country, model and Odoo version in the terminals doc."},
+    items:[
+      {k:{fr:"Sans IoT (cloud)",en:"No IoT (cloud)"},
+       v:{fr:"Adyen, Stripe, Viva.com, Mollie, Razorpay, Mercado Pago… Ils passent par internet, sans boîtier intermédiaire.",
+          en:"Adyen, Stripe, Viva.com, Mollie, Razorpay, Mercado Pago… They go over the internet, no intermediate box."}},
+      {k:{fr:"Avec IoT",en:"With IoT"},
+       v:{fr:"Ingenico, Worldline, SIX. Il faut 1 IoT par terminal. (Worldline = Belgique / Pays-Bas / Luxembourg uniquement)",
+          en:"Ingenico, Worldline, SIX. You need 1 IoT per terminal. (Worldline = Belgium / Netherlands / Luxembourg only)"}}
+    ]}
+};
+function helpHTML(hp){
+  let dl='<dl>';
+  hp.items.forEach(it=>{dl+='<dt>'+L(it.k)+'</dt><dd>'+L(it.v)+'</dd>';});
+  dl+='</dl>';
+  const intro=hp.intro?'<div class="intro">'+L(hp.intro)+'</div>':'';
+  return '<span class="help" onclick="toggleHelp(event,this)"><span class="q">?</span>'
+        +'<span class="pop">'+intro+dl+'</span></span>';
+}
+function toggleHelp(e,el){e.stopPropagation();const was=el.classList.contains('open');closeHelps();if(!was)el.classList.add('open');}
+function closeHelps(){document.querySelectorAll('.help.open').forEach(h=>h.classList.remove('open'));}
+document.addEventListener('click',closeHelps);
+
+/* ============== State ============== */
+let lang='fr';
+const sel={};      // id -> true
+const ans={};      // "hwid.qid" -> value
+
+/* ============== Helpers ============== */
+const T=()=>I18N[lang];
+function L(o){return o?o[lang]:''}
+
+/* status: 'none'|'reco'|'req'|'phys'|'warn'  -> color class */
+const STAT={none:{c:'green',p:'pillNone'},reco:{c:'amber',p:'pillReco'},
+  req:{c:'purple',p:'pillReq'},phys:{c:'purple',p:'pillPhys'},warn:{c:'red',p:'pillWarn'}};
+
+/* ============== Evaluation per device ============== */
+function evalDevice(id){
+  const a=k=>ans[id+'.'+k];
+  const country=document.getElementById('country').value;
+  const r={id, status:'none', physical:false, terminals:0, lines:[], reco:null, warn:null};
+
+  switch(id){
+    case 'receipt':{
+      const c=a('conn');
+      if(c==='epos_net'){r.status='none';
+        r.lines=lang=='fr'?["ePOS en Ethernet/Wi-Fi : connexion directe à Odoo, aucun IoT.","Idéal en SaaS (pas de port USB nécessaire)."]
+                          :["ePOS over Ethernet/Wi-Fi: connects directly to Odoo, no IoT.","Ideal on SaaS (no USB port needed)."];}
+      else if(c==='epos_usb'){r.status='req';
+        r.lines=lang=='fr'?["ePOS en USB : nécessite un IoT pour exposer l'imprimante sur le réseau."]
+                          :["ePOS over USB: needs an IoT to expose the printer on the network."];}
+      else if(c==='escpos'){r.status='req';
+        r.lines=lang=='fr'?["Protocole ESC/POS (réseau ou USB) : IoT requis pour la communication."]
+                          :["ESC/POS protocol (network or USB): IoT required for communication."];}
+      else if(c==='serial'){r.status='warn';
+        r.warn=lang=='fr'?"Connexion série à éviter complètement — passer sur de l'ePOS Ethernet/Wi-Fi."
+                         :"Serial connection to avoid entirely — switch to ePOS Ethernet/Wi-Fi.";
+        r.lines=lang=='fr'?["Si maintenu : adaptateur série→USB + IoT, mais non recommandé."]
+                          :["If kept: serial→USB adapter + IoT, but not recommended."];}
+      else{r.status='reco';r.lines=lang=='fr'?["Choisis la connectivité pour préciser le besoin."]:["Pick connectivity to refine the need."];}
+      r.reco=lang=='fr'?"Epson TM-m30iii (112 Ethernet / 152 Wi-Fi → sans IoT). Éviter Star."
+                       :"Epson TM-m30iii (112 Ethernet / 152 Wi-Fi → no IoT). Avoid Star.";
+      break;}
+    case 'label':{
+      const os=a('os');
+      r.status='reco';
+      r.lines=lang=='fr'?["IoT recommandé pour l'impression automatique et un setup simple.","Formats ZPL & PDF supportés. Le virtuel suffit."]
+                        :["IoT recommended for automatic printing and easy setup.","ZPL & PDF formats supported. Virtual is enough."];
+      if(os==='maclinux'){r.status='req';
+        r.lines.push(lang=='fr'?"Sur Mac/Linux, l'IoT devient nécessaire.":"On Mac/Linux, the IoT becomes necessary.");}
+      r.reco=lang=='fr'?"Zebra ZD411":"Zebra ZD411";
+      break;}
+    case 'scanner':{
+      const c=a('conn');
+      if(c==='bt'||c==='usb'){r.status='none';
+        r.lines=lang=='fr'?["Bluetooth ou USB : connexion directe, aucun IoT."]:["Bluetooth or USB: direct connection, no IoT."];}
+      else if(c==='tablet'){r.status='req';
+        r.lines=lang=='fr'?["Sur tablette sans port USB exploitable : un IoT (ou un scanner Bluetooth) est nécessaire."]
+                          :["On a tablet with no usable USB port: an IoT (or a Bluetooth scanner) is required."];}
+      else{r.status='reco';r.lines=lang=='fr'?["Précise la connexion."]:["Pick the connection."];}
+      r.reco=lang=='fr'?"Privilégier le Bluetooth (plus de flexibilité avec les tablettes).":"Prefer Bluetooth (more flexibility with tablets).";
+      break;}
+    case 'scale':{
+      r.status='phys';r.physical=true;
+      r.lines=lang=='fr'?["IoT requis — et IoT <b>physique</b> (le virtuel n'est pas recommandé pour les balances).",
+                          "Uniquement Mettler Toledo (protocole 8217). Module non auto-installé."]
+                        :["IoT required — and <b>physical</b> IoT (virtual is not recommended for scales).",
+                          "Mettler Toledo only (protocol 8217). Module not auto-installed."];
+      if(['be','se','nl','lu','other'].includes(country)){
+        r.lines.push(lang=='fr'?"UE : certifié LNE (appareils marqués CE) en 18.0 & 19.0.":"EU: LNE certified (CE-marked devices) in 18.0 & 19.0.");}
+      r.warn=lang=='fr'?"Certains pays exigent une certification de la balance avec un système PoS — à vérifier."
+                       :"Some countries require scale certification with a PoS system — to verify.";
+      r.reco=lang=='fr'?"Mettler Toledo Ariva S":"Mettler Toledo Ariva S";
+      break;}
+    case 'terminal':{
+      const p=a('provider'); let n=parseInt(a('count')||1)||1;
+      const iotProviders=['ingenico','worldline','six'];
+      const directProviders=['adyen','stripe','viva','mollie','razorpay','mercado'];
+      if(directProviders.includes(p)){r.status='none';
+        r.lines=lang=='fr'?["Intégration cloud/API : aucun IoT nécessaire."]:["Cloud/API integration: no IoT needed."];}
+      else if(iotProviders.includes(p)){r.status='req';r.terminals=n;
+        r.lines=[lang=='fr'?("IoT requis — "+T().perTerminal+" ("+n+" terminal"+(n>1?'aux':'')+" → "+n+" IoT)."):
+                            ("IoT required — "+T().perTerminal+" ("+n+" terminal"+(n>1?'s':'')+" → "+n+" IoT).")];
+        if(p==='worldline'){r.lines.push(lang=='fr'?"Worldline : Belgique, Pays-Bas et Luxembourg uniquement (protocole CTEP, ex. Yomani XR / Yoximo).":"Worldline: Belgium, Netherlands and Luxembourg only (CTEP protocol, e.g. Yomani XR / Yoximo).");
+          if(!['be','nl','lu'].includes(country)){r.status='warn';r.warn=lang=='fr'?"Worldline n'est pas disponible dans le pays sélectionné.":"Worldline is not available in the selected country.";}}
+      } else {r.status='reco';
+        r.lines=lang=='fr'?["Vérifier dans la doc terminaux : fournisseur, pays, modèle, version Odoo, et besoin IoT."]
+                          :["Check the terminals doc: provider, country, model, Odoo version, and IoT need."];}
+      r.reco=lang=='fr'?"Sans IoT : Adyen, Stripe, Viva.com, Mollie… · Avec IoT : Ingenico, Worldline, SIX."
+                       :"No IoT: Adyen, Stripe, Viva.com, Mollie… · With IoT: Ingenico, Worldline, SIX.";
+      break;}
+    case 'drawer':{
+      r.status='none';
+      r.lines=lang=='fr'?["Aucun IoT propre : le tiroir se branche sur une imprimante ticket compatible (port RJ).",
+                          "S'il n'y a pas d'imprimante compatible, il faudra la prévoir."]
+                        :["No dedicated IoT: the drawer connects to a compatible receipt printer (RJ port).",
+                          "If there's no compatible printer, one must be planned."];
+      r.reco=lang=='fr'?"Metaspace K-2 · Boxapos":"Metaspace K-2 · Boxapos";
+      break;}
+    case 'display':{
+      r.status='none';
+      r.lines=lang=='fr'?["Aucun IoT : tout appareil avec navigateur web, ou écran HDMI / USB-C.","Affichage client possible via URL (Odoo 18+)."]
+                        :["No IoT: any device with a web browser, or HDMI / USB-C screen.","Customer display via URL (Odoo 18+)."];
+      break;}
+    case 'kiosk':{
+      r.status='none';
+      r.lines=lang=='fr'?["Aucun IoT : Odoo POS affiche le mode borne sur tout écran tactile exécutant une web app."]
+                        :["No IoT: Odoo POS shows kiosk mode on any touchscreen running a web app."];
+      r.lines.push(lang=='fr'?"Terminaux en borne (19.0) : Adyen & Stripe en direct ; Worldline & Ingenico via IoT. En 19.1, tous les terminaux."
+                             :"Kiosk terminals (19.0): Adyen & Stripe direct; Worldline & Ingenico via IoT. In 19.1, all terminals.");
+      r.reco=lang=='fr'?"Bornes Wallaby Pro Self-Service":"Wallaby Pro Self-Service stands";
+      break;}
+    case 'esl':{
+      r.status='none';
+      r.lines=lang=='fr'?["Connexion par API : aucun IoT.","Uniquement étiquettes Pricer (5–7 €/étiquette + coût du transmetteur)."]
+                        :["API connection: no IoT.","Pricer tags only (€5–7/tag + transceiver cost)."];
+      r.reco='Pricer';
+      break;}
+    case 'cashmachine':{
+      r.status='none';
+      r.lines=lang=='fr'?["Aucun IoT. Intégration uniquement avec Glory (à partir de la v19)."]
+                        :["No IoT. Integrated with Glory only (from v19)."];
+      r.reco=lang=='fr'?"Glory (19.0) · Cashdro (19.0) · Cashmatik en cours":"Glory (19.0) · Cashdro (19.0) · Cashmatik ongoing";
+      break;}
+    case 'blackbox':{
+      if(country==='se'){
+        r.status='reco';
+        r.lines=lang=='fr'?["Suède : installer le module <b>l10n_se_pos</b>.","Boîte noire selon version : ≤19.3 → Retail Innovation · ≥19.4 (Master) → Skattedosan."]
+                          :["Sweden: install the <b>l10n_se_pos</b> module.","Blackbox by version: ≤19.3 → Retail Innovation · ≥19.4 (Master) → Skattedosan."];
+      } else {
+        r.status='phys';r.physical=true;
+        r.lines=lang=='fr'?["Belgique : contrainte légale. <b>IoT requis</b> (avec Blackbox 1.0) + imprimante ticket compatible.",
+                            "Uniquement modèles boitenoire.be. Enregistrement Odoo + client sur le site du SPF.",
+                            "Si un POS a une boîte noire, tous les POS (y compris Retail) doivent en avoir une.",
+                            "Certaines fonctions sont bloquées (ex. fidélité). Kiosk & self-ordering certifiés."]
+                          :["Belgium: legal constraint. <b>IoT required</b> (with Blackbox 1.0) + compatible receipt printer.",
+                            "boitenoire.be models only. Odoo + client must register on the SPF site.",
+                            "If one POS has a blackbox, all POS (incl. Retail) must have one.",
+                            "Some features are blocked (e.g. loyalty). Kiosk & self-ordering certified."];
+        if(country!=='be'){r.lines.unshift(lang=='fr'?"⚠️ Logique Belgique appliquée — sélectionne « Belgique » dans le contexte si c'est le cas.":"⚠️ Belgium logic applied — select \"Belgium\" in the context if relevant.");}
+        r.reco="Boitenoire.be BMC04";
+      }
+      break;}
+    case 'autoprint':{
+      r.status='req';
+      r.lines=lang=='fr'?["L'impression automatique de rapports n'est possible qu'avec un IoT.","Le virtuel suffit."]
+                        :["Automatic report printing is only possible with an IoT.","Virtual is enough."];
+      break;}
+    case 'camera':{
+      r.status='req';
+      r.lines=lang=='fr'?["IoT requis : la caméra se branche sur l'IoT pour les contrôles qualité (prise de photo, point de contrôle).","Le virtuel peut suffire."]
+                        :["IoT required: the camera connects to the IoT for quality checks (taking a picture, control point).","Virtual can be enough."];
+      break;}
+    case 'footswitch':{
+      r.status='req';
+      r.lines=lang=='fr'?["IoT requis : la pédale déclenche une action dans Odoo (valider une étape, prendre une photo) sans les mains."]
+                        :["IoT required: the foot pedal triggers an action in Odoo (validate a step, take a picture) hands-free."];
+      break;}
+    case 'measure':{
+      r.status='req';
+      r.lines=lang=='fr'?["IoT requis : l'outil de mesure (ex. pied à coulisse digital) envoie automatiquement la mesure dans Odoo Qualité."]
+                        :["IoT required: the measurement tool (e.g. digital caliper) sends the reading automatically into Odoo Quality."];
+      break;}
+  }
+  return r;
+}
+
+/* ============== Global verdict ============== */
+function evalGlobal(results){
+  let need=false, anyPhys=false, terminalBoxes=0, sharedNeeded=false;
+  results.forEach(r=>{
+    if(['reco','req','phys'].includes(r.status)) need=true;
+    if(r.physical) anyPhys=true;
+    if(r.id==='terminal' && r.terminals>0){terminalBoxes+=r.terminals;}
+    else if(['reco','req','phys'].includes(r.status)){sharedNeeded=true;}
+  });
+  let boxes=terminalBoxes+(sharedNeeded?1:0);
+  if(need && boxes===0) boxes=1;
+  let type='none';
+  if(need) type = anyPhys?'mixed':'virtual';
+  return {need, anyPhys, boxes, type, hasReqHard: results.some(r=>['req','phys'].includes(r.status)),
+          onlyReco: need && results.every(r=>!['req','phys'].includes(r.status))};
+}
+
+/* ============== Rendering ============== */
+function applyStatic(){
+  document.documentElement.lang=lang;
+  document.querySelectorAll('[data-i18n]').forEach(el=>{
+    const k=el.getAttribute('data-i18n'); if(T()[k]!==undefined) el.textContent=T()[k];
+  });
+}
+function makeCard(h){
+  const d=document.createElement('div');
+  d.className='hw'+(sel[h.id]?' on':'');
+  d.onclick=()=>{sel[h.id]=!sel[h.id]; if(!sel[h.id]){Object.keys(ans).forEach(k=>{if(k.startsWith(h.id+'.'))delete ans[k]})} render();};
+  d.innerHTML='<span class="ck"></span><span class="ico">'+h.icon+'</span><span class="nm">'+L(h.name)+'</span>';
+  return d;
+}
+function buildGrid(){
+  const g=document.getElementById('hwGrid'); g.innerHTML='';
+  HW.filter(h=>!h.adv).forEach(h=>g.appendChild(makeCard(h)));
+  const ag=document.getElementById('advGrid'); ag.innerHTML='';
+  HW.filter(h=>h.adv).forEach(h=>ag.appendChild(makeCard(h)));
+  const chk=document.getElementById('advChk');
+  if(HW.some(h=>h.adv&&sel[h.id])) chk.checked=true;   // keep open if something selected
+  ag.classList.toggle('hide',!chk.checked);
+}
+function toggleAdv(){
+  const chk=document.getElementById('advChk');
+  if(!chk.checked){ // hide => clear advanced selections to stay consistent
+    HW.filter(h=>h.adv).forEach(h=>{delete sel[h.id];Object.keys(ans).forEach(k=>{if(k.startsWith(h.id+'.'))delete ans[k]});});
+  }
+  render();
+}
+function buildDetail(){
+  const wrap=document.getElementById('detail'); wrap.innerHTML='';
+  const active=HW.filter(h=>sel[h.id] && h.q);
+  document.getElementById('detailStep').classList.toggle('hide', active.length===0);
+  active.forEach(h=>{
+    const c=document.createElement('div'); c.className='qcard';
+    let html='<h3><span class="ico">'+h.icon+'</span>'+L(h.name)+'</h3>';
+    h.q.forEach(q=>{
+      const hp=HELP[h.id+'.'+q.id];
+      html+='<div class="qrow"><label>'+L(q.label)+(hp?helpHTML(hp):'')+'</label>';
+      if(q.num){
+        const cur=ans[h.id+'.'+q.id]||q.def||1;
+        html+='<div class="num-inline"><input type="number" min="1" max="20" value="'+cur+'" oninput="setNum(\''+h.id+'.'+q.id+'\',this.value)"></div>';
+      } else {
+        html+='<div class="opts">';
+        q.opts.forEach(o=>{
+          const on=ans[h.id+'.'+q.id]===o.v;
+          html+='<button class="opt'+(on?' on':'')+'" onclick="setAns(\''+h.id+'.'+q.id+'\',\''+o.v+'\')">'+L(o.label)+'</button>';
+        });
+        html+='</div>';
+      }
+      html+='</div>';
+    });
+    c.innerHTML=html; wrap.appendChild(c);
+  });
+}
+function setAns(k,v){ans[k]=(ans[k]===v?null:v);render();}
+function setNum(k,v){ans[k]=Math.max(1,parseInt(v)||1);render();}
+
+function buildResult(){
+  const out=document.getElementById('result');
+  const active=HW.filter(h=>sel[h.id]);
+  if(active.length===0){
+    out.innerHTML='<div class="empty"><div class="e-ico">🧭</div><p>'+T().empty+'</p></div>'; return;
+  }
+  const results=active.map(h=>evalDevice(h.id));
+  const g=evalGlobal(results);
+
+  // verdict header
+  let vIco,vCls,vTitle,vSub,vTagTxt,vTagCls;
+  if(!g.need){vIco='✅';vCls='p-green';vTitle=T().verdictNo;vSub=T().verdictNoSub;}
+  else if(g.onlyReco){vIco='💡';vCls='p-amber';vTitle=T().verdictReco;vSub=T().verdictRecoSub;}
+  else {vIco='🔌';vCls='p-purple';vTitle=T().verdictReq;vSub=T().verdictReqSub;}
+
+  if(g.need){
+    if(g.type==='mixed'){vTagTxt=T().tagMixed;vTagCls='p-purple';}
+    else {vTagTxt=T().tagVirtual;vTagCls='p-amber';}
+  }
+
+  let typeLabel=g.type==='none'?T().typeNone:(g.type==='virtual'?T().typeVirtual:T().typeMixed);
+  let subLabel=g.need?T().subNeeded:T().subFree;
+
+  let html='<div class="verdict"><div class="verdict-top">'
+    +'<div class="vbig '+vCls+'">'+vIco+'</div>'
+    +'<div><h2>'+vTitle+'</h2><p>'+vSub+'</p></div>';
+  if(g.need){html+='<div class="vtags"><span class="vtag '+vTagCls+'">'+vTagTxt+'</span></div>';}
+  html+='</div>';
+  html+='<div class="summary-bar">'
+    +'<div class="sb"><div class="k">'+T().kBoxes+'</div><div class="v">'+(g.need?g.boxes+' '+T().boxesUnit:'0')+'</div></div>'
+    +'<div class="sb"><div class="k">'+T().kType+'</div><div class="v">'+typeLabel+'</div></div>'
+    +'<div class="sb"><div class="k">'+T().kSub+'</div><div class="v">'+subLabel+'</div></div>'
+    +'</div></div>';
+
+  // device list
+  html+='<div class="dev-list">';
+  results.forEach(r=>{
+    const h=HW.find(x=>x.id===r.id);
+    const st=STAT[r.status];
+    html+='<div class="dev s-'+st.c+'"><div class="dev-h"><span class="ico">'+h.icon+'</span>'
+      +'<span class="t">'+L(h.name)+'</span>'
+      +'<span class="pill p-'+st.c+'">'+T()[st.p]+'</span></div>';
+    if(r.lines.length){html+='<ul>'+r.lines.map(l=>'<li>'+l+'</li>').join('')+'</ul>';}
+    if(r.warn){html+='<div class="warn">⚠️ '+r.warn+'</div>';}
+    if(r.reco){html+='<div class="reco">★ '+T().reco+' : '+r.reco+'</div>';}
+    html+='</div>';
+  });
+  html+='</div>';
+
+  // reminders
+  html+='<div class="reminders"><h3>📌 '+T().remindTitle+'</h3><ul>';
+  if(g.need){html+='<li>'+T().rSub+'</li><li>'+T().rNet+'</li><li>'+T().rEth+'</li>';}
+  html+='<li>'+T().rReco+'</li></ul></div>';
+
+  // actions
+  html+='<div class="actions">'
+    +'<button class="btn btn-primary" onclick="copySummary()" id="copyBtn">'+T().copy+'</button>'
+    +'<button class="btn btn-ghost" onclick="resetAll()">'+T().reset+'</button>'
+    +'</div>';
+
+  out.innerHTML=html;
+  window.__lastResults=results; window.__lastGlobal=g;
+}
+
+function render(){applyStatic();buildGrid();buildDetail();buildResult();}
+
+/* ============== Copy summary ============== */
+function copySummary(){
+  const results=window.__lastResults||[]; const g=window.__lastGlobal||{};
+  const ver=document.getElementById('version').value;
+  const ctry=document.getElementById('country');
+  const host=document.getElementById('hosting');
+  const strip=s=>s.replace(/<[^>]+>/g,'');
+  let lines=[];
+  lines.push('==== '+T().summaryHead+' ====');
+  lines.push(T().lblContext+': '+T().lblVersion+' '+ver+' · '+T().lblCountry+' '+ctry.options[ctry.selectedIndex].text+' · '+T().lblHosting+' '+host.options[host.selectedIndex].text);
+  lines.push('');
+  const vTitle=!g.need?T().verdictNo:(g.onlyReco?T().verdictReco:T().verdictReq);
+  let typeLabel=g.type==='none'?T().typeNone:(g.type==='virtual'?T().typeVirtual:T().typeMixed);
+  lines.push(T().lblVerdict+': '+vTitle+' — '+T().lblBoxes+': '+(g.need?g.boxes:0)+' · '+T().lblType+': '+typeLabel);
+  lines.push('');
+  lines.push(T().lblDevices+':');
+  results.forEach(r=>{
+    const h=HW.find(x=>x.id===r.id); const st=STAT[r.status];
+    lines.push('• '+L(h.name)+' — ['+T()[st.p]+']');
+    r.lines.forEach(l=>lines.push('   - '+strip(l)));
+    if(r.warn)lines.push('   ⚠️ '+strip(r.warn));
+    if(r.reco)lines.push('   ★ '+T().reco+': '+strip(r.reco));
+  });
+  const txt=lines.join('\n');
+  navigator.clipboard.writeText(txt).then(()=>{
+    const b=document.getElementById('copyBtn'); const o=b.textContent; b.textContent=T().copied;
+    setTimeout(()=>b.textContent=o,1600);
+  });
+}
+
+function resetAll(){
+  Object.keys(sel).forEach(k=>delete sel[k]);
+  Object.keys(ans).forEach(k=>delete ans[k]);
+  document.getElementById('version').value='19';
+  document.getElementById('country').value='other';
+  document.getElementById('hosting').value='online';
+  document.getElementById('advChk').checked=false;
+  render(); window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function setLang(l){
+  lang=l;
+  document.getElementById('fr').classList.toggle('on',l==='fr');
+  document.getElementById('en').classList.toggle('on',l==='en');
+  render();
+}
+
+/* init */
+render();
+</script>
+</body>
+</html>
